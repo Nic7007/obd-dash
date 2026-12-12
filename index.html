@@ -42,8 +42,27 @@
   .bar .fill { position:absolute; top:2px; bottom:2px; border-radius:9px; transition:all .3s; }
   .barlbl { display:flex; justify-content:space-between; font:11px ui-monospace,monospace; color:#5e7a94; }
   canvas#scope { width:100%; height:130px; display:block; background:#06101a; border-radius:10px; }
+  #spec { font:13px system-ui,sans-serif; }
+  #spec .sum { font-weight:700; margin:6px 0 8px; text-align:center; }
+  #spec table { width:100%; border-collapse:collapse; }
+  #spec th { color:#5e7a94; font-weight:600; font-size:11px; text-align:left; padding:4px 4px; letter-spacing:.06em; text-transform:uppercase; }
+  #spec td { padding:7px 4px; border-top:1px solid #16293b; vertical-align:top; }
+  #spec td.n { font-weight:600; } #spec td.e { color:#8fa6bb; font-size:12px; }
+  #spec .src { display:inline-block; font-size:10px; padding:1px 5px; border-radius:6px; background:#16293b; color:#8fa6bb; margin-left:4px; }
+  #spec .good { color:var(--ok); } #spec .bad { color:var(--bad); font-weight:700; } #spec .cold { color:var(--acc); } #spec .wait,#spec .na { color:#5b6b7c; }
+  #spec .aguarda { display:block; font-size:11px; color:#5b6b7c; }
   #alerta { display:none; background:var(--bad); color:#fff; font-weight:700; padding:12px; border-radius:12px; margin-bottom:12px; }
   #alerta.on { display:block; }
+  .car { display:grid; grid-template-columns:1fr 84px 1fr; grid-template-rows:1fr 1fr; gap:8px 6px; align-items:center; margin-top:8px; }
+  .car svg { grid-column:2; grid-row:1 / span 2; width:100%; }
+  .wq { background:#0a1520; border:1px solid #1d3347; border-radius:12px; padding:8px 6px; text-align:center; }
+  .wq span { display:block; font-size:11px; color:#5e7a94; }
+  .wq b { font:700 24px ui-monospace,monospace; color:#5b6b7c; } .wq b.ok { color:var(--ok); } .wq b.bad { color:var(--bad); }
+  .wq small { color:#5e7a94; font-size:11px; }
+  .nota { font-size:11px; color:#5b6b7c; margin-top:8px; line-height:1.4; }
+  #viagens .v { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 0; border-top:1px solid #16293b; font-size:13px; }
+  #viagens .v .i { flex:1 1 150px; } #viagens .v button { padding:8px 12px; font-size:13px; }
+  .opt { font-size:13px; color:#8fa6bb; margin:6px 0; display:flex; gap:8px; align-items:center; }
   #info { margin-top:12px; color:var(--mut); font-size:14px; }
 </style>
 </head>
@@ -57,29 +76,78 @@
 </header>
 <div id="alerta"></div>
 <div id="cockpit"></div>
+<div class="panel" style="margin-bottom:12px"><h3>Comparação com o projeto — Sorento 2.4 (Theta II MPI)</h3><div id="spec"></div>
+<div style="font-size:11px;color:#5b6b7c;margin-top:6px">Fonte: <b>M</b> = manual de oficina do veículo; <b>R</b> = referência geral (o manual não traz esse número). Valores "M" vêm do manual do Hyundai Tucson LM 2.4 MPI (mesmo motor Theta II MPI do seu Sorento); a calibração da central pode diferir um pouco.</div></div>
 <div class="grid" id="grid"></div>
+<div class="panel" style="margin:12px 0"><h3>Velocidade por roda (ABS)</h3>
+  <div class="car">
+    <div class="wq" style="grid-column:1;grid-row:1"><span>Diant. esquerda</span><b id="w_fl">--</b> <small>km/h</small></div>
+    <div class="wq" style="grid-column:3;grid-row:1"><span>Diant. direita</span><b id="w_fr">--</b> <small>km/h</small></div>
+    <div class="wq" style="grid-column:1;grid-row:2"><span>Tras. esquerda</span><b id="w_rl">--</b> <small>km/h</small></div>
+    <div class="wq" style="grid-column:3;grid-row:2"><span>Tras. direita</span><b id="w_rr">--</b> <small>km/h</small></div>
+    <svg viewBox="0 0 90 200" aria-label="Carro visto de cima">
+      <rect id="rw_fl" x="6" y="38" width="13" height="32" rx="4" fill="#1d3347"/><rect id="rw_fr" x="71" y="38" width="13" height="32" rx="4" fill="#1d3347"/>
+      <rect id="rw_rl" x="6" y="132" width="13" height="32" rx="4" fill="#1d3347"/><rect id="rw_rr" x="71" y="132" width="13" height="32" rx="4" fill="#1d3347"/>
+      <rect x="18" y="10" width="54" height="180" rx="24" fill="#101a26" stroke="#2a4660" stroke-width="2"/>
+      <path d="M27 58 Q45 46 63 58 L60 82 L30 82 Z" fill="#16293b" stroke="#2a4660"/>
+      <rect x="28" y="88" width="34" height="48" rx="6" fill="#0c1621" stroke="#1d3347"/>
+      <path d="M30 144 L60 144 L63 164 Q45 172 27 164 Z" fill="#16293b" stroke="#2a4660"/>
+    </svg>
+  </div>
+  <div class="nota">O módulo ABS é quem mede cada roda, e o OBD padrão só informa a <b>velocidade geral</b> (<b id="vgeral">--</b> km/h). Os 4 quadros ficam em "--" até um dado por roda estar disponível neste carro. Quando houver, uma roda com diferença maior que 6% da média fica vermelha.</div>
+</div>
+<div class="panel" style="margin-bottom:12px"><h3>Viagens gravadas</h3>
+  <div class="opt"><input type="checkbox" id="auto" checked> <label for="auto">Baixar o CSV automaticamente ao desconectar</label></div>
+  <div id="viagens"><div class="nota">Carregando...</div></div>
+  <div class="nota">As viagens ficam salvas neste aparelho (sem limite de linhas), uma por conexão. Baixe e apague as antigas de vez em quando.</div>
+</div>
 <div id="info"></div>
 
 <script>
 // ---- Definição dos dados (PID modo 01) ----
 // f recebe os bytes de dados [A,B] e devolve o valor
+const MALHA = {1:'Aberta (frio)', 2:'Fechada', 4:'Aberta (carga)', 8:'Aberta (falha)', 16:'Fechada (falha)'};
 const PIDS = [
-  {k:'rpm',        n:'RPM',               u:'',     pid:'0C', f:(a,b)=>(a*256+b)/4,        big:1, d:0, ok:[0,6000]},
-  {k:'vel',        n:'Velocidade',        u:'km/h', pid:'0D', f:(a)=>a,                    big:1, d:0, ok:[0,130]},
-  {k:'temp',       n:'Temp. motor',       u:'°C',   pid:'05', f:(a)=>a-40,                 d:0, ok:[70,105], cold:70},
-  {k:'iat',        n:'Temp. ar admissão', u:'°C',   pid:'0F', f:(a)=>a-40,                 d:0, ok:[-10,80]},
-  {k:'carga',      n:'Carga motor',       u:'%',    pid:'04', f:(a)=>a*100/255,            d:0, ok:[0,95]},
-  {k:'acel',       n:'Acelerador',        u:'%',    pid:'11', f:(a)=>a*100/255,            d:0},
-  {k:'map',        n:'Pressão MAP',       u:'kPa',  pid:'0B', f:(a)=>a,                    d:0, ok:[10,105]},
-  {k:'maf',        n:'Fluxo MAF',         u:'g/s',  pid:'10', f:(a,b)=>(a*256+b)/100,      d:2},
-  {k:'trim_c',     n:'Trim curto',        u:'%',    pid:'06', f:(a)=>a*100/128-100,        d:1, ok:[-10,10]},
-  {k:'trim_l',     n:'Trim longo',        u:'%',    pid:'07', f:(a)=>a*100/128-100,        d:1, ok:[-10,10]},
-  {k:'lambda_v',   n:'Sonda lambda',      u:'V',    pid:'14', f:(a)=>a/200,                d:2, ok:[0.05,0.95]},
-  {k:'lambda_cmd', n:'Lambda comandado',  u:'λ',    pid:'44', f:(a,b)=>(a*256+b)/32768,    d:3, ok:[0.9,1.1]},
-  {k:'avanco',     n:'Avanço ignição',    u:'°',    pid:'0E', f:(a)=>a/2-64,               d:1, ok:[-10,50]},
-  {k:'bateria',    n:'Tensão bateria',    u:'V',    pid:'42', f:(a,b)=>(a*256+b)/1000,     d:1, ok:[12.0,15.0]},
+  {k:'rpm',        n:'RPM',                 u:'',     pid:'0C', f:(a,b)=>(a*256+b)/4,        big:1, d:0, ok:[0,6000]},
+  {k:'vel',        n:'Velocidade',          u:'km/h', pid:'0D', f:(a)=>a,                    big:1, d:0},
+  {k:'temp',       n:'Temp. motor',         u:'°C',   pid:'05', f:(a)=>a-40,                 d:0, ok:[82,105], cold:82},
+  {k:'iat',        n:'Temp. ar admissão',   u:'°C',   pid:'0F', f:(a)=>a-40,                 d:0, ok:[-10,80]},
+  {k:'carga',      n:'Carga motor',         u:'%',    pid:'04', f:(a)=>a*100/255,            d:0, ok:[0,95]},
+  {k:'acel',       n:'Borboleta (TPS)',     u:'%',    pid:'11', f:(a)=>a*100/255,            d:0},
+  {k:'map',        n:'Pressão MAP',         u:'kPa',  pid:'0B', f:(a)=>a,                    d:0, ok:[15,105]},
+  {k:'maf',        n:'Fluxo MAF',           u:'g/s',  pid:'10', f:(a,b)=>(a*256+b)/100,      d:2},
+  {k:'trim_c',     n:'Trim curto',          u:'%',    pid:'06', f:(a)=>a*100/128-100,        d:1, ok:[-10,10]},
+  {k:'trim_l',     n:'Trim longo',          u:'%',    pid:'07', f:(a)=>a*100/128-100,        d:1, ok:[-10,10]},
+  {k:'lambda',     n:'Lambda (sonda larga)',u:'λ',    pid:'24', f:(a,b)=>(a*256+b)/32768,    d:3, ok:[0.8,1.2]},
+  {k:'lambda_v',   n:'Sonda dianteira (estreita)', u:'V', pid:'14', f:(a)=>a/200, d:2, ok:[0,1.1]},
+  {k:'lambda_cmd', n:'Lambda comandado',    u:'λ',    pid:'44', f:(a,b)=>(a*256+b)/32768,    d:3, ok:[0.8,1.2]},
+  {k:'o2b1s2',     n:'Sonda traseira',      u:'V',    pid:'15', f:(a)=>a/200,                d:2, ok:[0,1]},
+  {k:'avanco',     n:'Avanço ignição',      u:'°',    pid:'0E', f:(a)=>a/2-64,               d:1, ok:[-10,50]},
+  {k:'bateria',    n:'Tensão bateria',      u:'V',    pid:'42', f:(a,b)=>(a*256+b)/1000,     d:1, ok:[12.0,15.0]},
+  {k:'purga',      n:'Purga do canister',   u:'%',    pid:'2E', f:(a)=>a*100/255,            d:0},
+  {k:'oleo',       n:'Temp. óleo',          u:'°C',   pid:'5C', f:(a)=>a-40,                 d:0},
+  {k:'malha',      n:'Malha de combustível',u:'',     pid:'03', f:(a)=>a,                    d:0, fmt:(v)=>MALHA[v]||String(v), badIf:(v)=>v===8||v===16},
 ];
-const BYTES = {'0C':2,'0D':1,'05':1,'0F':1,'04':1,'11':1,'0B':1,'10':2,'06':1,'07':1,'14':2,'44':2,'0E':1,'42':2};
+
+// ---- Valores de projeto (Kia Sorento 2.4 Theta II GDI, manual de oficina) ----
+// ctx: run = motor ligado | idle = marcha lenta quente e parado | closed = malha fechada (quente)
+// src: M = manual / R = referência geral
+const SPEC = [
+  {k:'rpm',     n:'Marcha lenta',               ctx:'idle',   ok:[520,720],     txt:'620 ± 100 rpm (A/C ligado ou não, N/P/D)',                                  src:'M'},
+  {k:'temp',    n:'Temp. motor (aquecido)',     ctx:'run',    ok:[82,105], cold:82, txt:'termostato abre 82 ± 1,5 °C; normal até ~105 °C', src:'M'},
+  {k:'map',     n:'MAP em marcha lenta',        ctx:'idle',   ok:[20,50],       txt:'sensor: 20–101 kPa; lenta típica 20–50 kPa',    src:'M'},
+  {k:'acel',    n:'Borboleta em marcha lenta',  ctx:'idle',   ok:[4,16],        txt:'6 a 15° de 0–105° (≈ 6–14%)',                   src:'M'},
+  {k:'avanco',  n:'Avanço em marcha lenta',     ctx:'idle',   ok:[-2,18],       txt:'APMS 8° ± 10° (BTDC)',                          src:'M'},
+  {k:'o2b1s2',  n:'Sonda traseira (B1S2)',      ctx:'run',    ok:[0.04,0.9],    txt:'oscila de ≈0,04 V (pobre) a ≈0,9 V (rica)',     src:'M'},
+  {k:'bateria', n:'Tensão de carga',            ctx:'run',    ok:[12.6,15.0],   txt:'regulador 14,55 ± 0,3 V (a central pode variar)',src:'M'},
+  {k:'lambda_v', n:'Sonda dianteira (estreita)', ctx:'closed', ok:[0.05,0.95], txt:'oscila entre ≈0,1 V e ≈0,9 V (se sonda estreita)', src:'R'},
+  {k:'trim_c',  n:'Trim curto',                 ctx:'closed', ok:[-10,10],      txt:'dentro de ±10%',                                src:'R'},
+  {k:'trim_l',  n:'Trim longo',                 ctx:'closed', ok:[-10,10],      txt:'dentro de ±10%',                                src:'R'},
+  {k:'lambda',  n:'Lambda em malha fechada',    ctx:'closed', ok:[0.95,1.05],   txt:'≈ 1,00 (mistura ideal)',                        src:'R'},
+  {k:'carga',   n:'Carga em marcha lenta',      ctx:'idle',   ok:[10,40],       txt:'10 a 40%',                                      src:'R'},
+];
+const CTXTXT = {run:'motor ligado', idle:'marcha lenta quente, parado', closed:'motor quente em malha fechada'};
+const BYTES = {'0C':2,'0D':1,'05':1,'0F':1,'04':1,'11':1,'0B':1,'10':2,'06':1,'07':1,'24':4,'14':2,'44':2,'15':2,'0E':1,'42':2,'2E':1,'5C':1,'03':2};
 const $ = id => document.getElementById(id);
 const vals = {}, fails = {}, skip = {};
 const rows = []; let marcaPend = 0, t0 = 0;
@@ -96,21 +164,15 @@ PIDS.forEach(p => {
 function setStatus(s){ $('status').textContent = s; }
 const foraDeFaixa = {}; const histL = [];
 function estado(p, v){
+  if (p.badIf && p.badIf(v)) return 'bad';
   if (!p.ok) return 'good';
   if (v < p.ok[0] || v > p.ok[1]) return (p.cold && v < p.cold) ? 'cold' : 'bad';
   return 'good';
 }
-function checarSonda(rpm){   // sonda travada = quase sem oscilar com o motor ligado
-  const v = vals.lambda_v; if (v == null) return;
-  histL.push(v); if (histL.length > 40) histL.shift();
-  const t = $('t_lambda_v');
-  if (rpm > 1000 && histL.length >= 40 && (Math.max(...histL) - Math.min(...histL)) < 0.1) {
-    t.classList.remove('good'); t.classList.add('bad'); foraDeFaixa.lambda_v = 'Sonda lambda parada (sem oscilar)';
-  }
-}
+const specFail = {};
 let alertaAnt = '';
 function atualizarAlerta(){
-  const lista = Object.values(foraDeFaixa), txt = lista.join(' · ');
+  const lista = [...new Set([...Object.values(foraDeFaixa), ...Object.keys(specFail)])], txt = lista.join(' · ');
   const el = $('alerta'); el.classList.toggle('on', lista.length > 0);
   el.textContent = lista.length ? '⚠ FORA DO NORMAL: ' + txt : '';
   if (txt !== alertaAnt && lista.length) { try { navigator.vibrate && navigator.vibrate([300,100,300]); } catch(e){} }
@@ -157,7 +219,7 @@ function gaugeSVG(g, v){
     const [nx,ny]=pol(cx,cy,r-6,A0+SW*f); svg+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="${col}" stroke-width="2" opacity=".6"/>`;
   }
   svg+=`<circle cx="${cx}" cy="${cy}" r="4" fill="${col}"/>`;
-  svg+=`<text class="gv" x="${cx}" y="${cy+32}" style="fill:${v==null?'#3b4a5a':st==='bad'?COR.bad:'#dff3ff'}">${v==null?'--':v.toFixed(0)}</text><text class="gu" x="${cx}" y="${cy+46}">${g.u}</text></svg>`;
+  svg+=`<text class="gv" x="${cx}" y="${cy+32}" style="fill:${v==null?'#3b4a5a':st==='bad'?COR.bad:'#dff3ff'}">${v==null?'--':v.toFixed(g.k==='rpm'?0:0)}</text><text class="gu" x="${cx}" y="${cy+46}">${g.u}</text></svg>`;
   return svg;
 }
 function barHTML(b, v){
@@ -173,13 +235,15 @@ function drawScope(){
   const dpr=window.devicePixelRatio||1, W=c.clientWidth, H=c.clientHeight;
   if (c.width!==W*dpr) { c.width=W*dpr; c.height=H*dpr; }
   const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,W,H);
-  const Y=v=>H-8-(v/1.0)*(H-16);
+  const est=!!skip['24'], lo=est?0:0.7, sp=est?1:0.6;
+  const Y=v=>H-8-((v-lo)/sp)*(H-16);
   x.strokeStyle='#12283b'; x.lineWidth=1;
+  if(!est){ x.strokeStyle='#1d3a52'; x.beginPath(); x.moveTo(0,Y(1)); x.lineTo(W,Y(1)); x.stroke(); } x.strokeStyle='#12283b';
   for(let i=0;i<=4;i++){ const y=8+(H-16)*i/4; x.beginPath(); x.moveTo(0,y); x.lineTo(W,y); x.stroke(); }
   x.setLineDash([4,4]); x.strokeStyle='#4a2a30';
-  [0.1,0.9].forEach(v=>{ x.beginPath(); x.moveTo(0,Y(v)); x.lineTo(W,Y(v)); x.stroke(); }); x.setLineDash([]);
+  (est?[0.1,0.9]:[0.95,1.05]).forEach(v=>{ x.beginPath(); x.moveTo(0,Y(v)); x.lineTo(W,Y(v)); x.stroke(); }); x.setLineDash([]);
   if (lamHist.length<2) return;
-  const last=lamHist[lamHist.length-1], col=COR[estado(P.lambda_v,last)];
+  const last=lamHist[lamHist.length-1], col=COR[estado(est?P.lambda_v:P.lambda,last)];
   x.strokeStyle=col; x.lineWidth=2.5; x.shadowColor=col; x.shadowBlur=10; x.beginPath();
   lamHist.forEach((v,i)=>{ const px=i/(79)*W, py=Y(v); i?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke(); x.shadowBlur=0;
 }
@@ -187,22 +251,64 @@ function buildCockpit(){
   const el=$('cockpit');
   el.innerHTML = GAUGES.map(g=>`<div class="panel"><h3>${g.t}</h3><div id="g_${g.k}">${gaugeSVG(g,null)}</div></div>`).join('')
     + `<div class="panel wide"><h3>Mistura ar/combustível</h3>${BARS.map(b=>`<div id="b_${b.k}">${barHTML(b,null)}</div>`).join('')}</div>`
-    + `<div class="panel wide"><h3>Sonda lambda — osciloscópio (0 a 1 V)</h3><canvas id="scope"></canvas></div>`;
+    + `<div class="panel wide"><h3>Sonda lambda — osciloscópio (oscilar é normal)</h3><canvas id="scope"></canvas></div>`;
   drawScope();
 }
 function updateCockpit(k){
   const g=GAUGES.find(x=>x.k===k); if(g) $('g_'+k).innerHTML=gaugeSVG(g,vals[k]);
   const b=BARS.find(x=>x.k===k); if(b) $('b_'+k).innerHTML=barHTML(b,vals[k]);
-  if(k==='lambda_v'){ if(vals[k]!=null){ lamHist.push(vals[k]); if(lamHist.length>80) lamHist.shift(); } drawScope(); }
+  if(k===(skip['24']?'lambda_v':'lambda')){ if(vals[k]!=null){ lamHist.push(vals[k]); if(lamHist.length>80) lamHist.shift(); } drawScope(); }
+}
+function atualizarRodas(v){   // v = {fl,fr,rl,rr} em km/h (ou null). Chamar quando houver dado do ABS.
+  const ks=['fl','fr','rl','rr'], ok=ks.map(k=>v&&v[k]!=null?v[k]:null).filter(x=>x!=null);
+  const med = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : 0;
+  for (const k of ks) {
+    const x = v && v[k]!=null ? v[k] : null, b = $('w_'+k), r = $('rw_'+k);
+    const ruim = x!=null && med>10 && Math.abs(x-med)/med > 0.06;
+    b.textContent = x==null ? '--' : x.toFixed(0); b.className = x==null ? '' : (ruim ? 'bad' : 'ok');
+    r.setAttribute('fill', x==null ? '#1d3347' : (ruim ? '#ff4d5e' : '#35f2a4'));
+  }
 }
 function paint(p, v){
+  if (p.k==='vel') $('vgeral').textContent = v==null ? '--' : v.toFixed(0);
   setTimeout(()=>updateCockpit(p.k),0);
   const t = $('t_'+p.k);
   t.classList.remove('na','good','warn','bad');
   if (v == null) { t.classList.add('na'); t.querySelector('.v').innerHTML = `--<span class="u">${p.u}</span>`; return; }
   const st = estado(p, v); t.classList.add(st);
   if (st === 'bad') foraDeFaixa[p.k] = p.n; else delete foraDeFaixa[p.k];
-  t.querySelector('.v').innerHTML = `${v.toFixed(p.d)}<span class="u">${p.u}</span>`;
+  t.querySelector('.v').innerHTML = p.fmt ? `<span style="font-size:20px">${p.fmt(v)}</span>` : `${v.toFixed(p.d)}<span class="u">${p.u}</span>`;
+}
+
+// ===== Comparação com o projeto =====
+function ctxOk(c){
+  const rpm=vals.rpm, vel=vals.vel, t=vals.temp;
+  const run = rpm!=null && rpm>300, quente = t!=null && t>=75;
+  if (c==='run') return run;
+  if (c==='idle') return run && vel===0 && rpm<1100 && quente;
+  if (c==='closed') { const m=vals.malha; return run && quente && (m==null || m===2 || m===16); }
+  return true;
+}
+function fmtVal(p, v){ return v==null ? '--' : (p.fmt ? p.fmt(v) : v.toFixed(p.d) + (p.u ? ' ' + p.u : '')); }
+function renderSpec(){
+  for (const k in specFail) delete specFail[k];
+  let ok=0, tot=0, linhas='';
+  for (const s of SPEC) {
+    const p=P[s.k], v=vals[s.k], aplica=ctxOk(s.ctx);
+    let st='wait', ic='—';
+    if (skip[p.pid]) { ic='não suportado'; }
+    else if (aplica && v==null) { st='na'; ic='?'; }
+    else if (aplica && s.cold && v < s.cold) { st='cold'; ic='aquecendo'; }
+    else if (aplica) {
+      tot++;
+      if (v >= s.ok[0] && v <= s.ok[1]) { st='good'; ic='✓ OK'; ok++; }
+      else { st='bad'; ic='✗ FORA'; specFail[s.n] = 1; }
+    }
+    linhas += `<tr><td class="n">${s.n}<span class="src">${s.src}</span></td><td class="${st}">${skip[p.pid]?'--':fmtVal(p,v)}</td><td class="e">${s.txt}</td><td class="${st}">${ic}${st==='wait'&&ic==='—'?`<span class="aguarda">aguarda: ${CTXTXT[s.ctx]}</span>`:''}</td></tr>`;
+  }
+  const sum = tot ? `${ok} de ${tot} itens dentro do projeto` : 'Aguardando o motor ligado e quente para comparar';
+  const cor = !tot ? '#8fa6bb' : (ok===tot ? 'var(--ok)' : 'var(--bad)');
+  $('spec').innerHTML = `<div class="sum" style="color:${cor}">${sum}</div><table><tr><th>Item</th><th>Lido</th><th>Projeto</th><th></th></tr>${linhas}</table>`;
 }
 
 // ---- Bluetooth BLE ----
@@ -254,7 +360,7 @@ async function connect(){
       acceptAllDevices: true,
       optionalServices: ['0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
     });
-    device.addEventListener('gattserverdisconnected', () => { running = false; setStatus('Desconectado'); $('btnConn').textContent='Conectar'; });
+    device.addEventListener('gattserverdisconnected', () => { running = false; finalizarViagem(true); setStatus('Desconectado'); $('btnConn').textContent='Conectar'; });
     setStatus('Conectando...');
     const server = await device.gatt.connect();
     const {rx, tx} = await findChars(server);
@@ -269,10 +375,10 @@ async function connect(){
     setStatus('Conectado. Lendo dados...');
     $('btnConn').textContent = 'Desconectar';
     try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
-    t0 = Date.now(); running = true; loop();
+    t0 = Date.now(); rows.length = 0; viagemIni = viagemId = t0; running = true; listarViagens(); loop();
   } catch(err) { setStatus('Erro: ' + (err.name || '') + ' ' + (err.message || err)); }
 }
-function disconnect(){ running = false; if (device && device.gatt.connected) device.gatt.disconnect(); }
+function disconnect(){ running = false; finalizarViagem(true); if (device && device.gatt.connected) device.gatt.disconnect(); }
 
 // ---- Leitura e registro ----
 function parse(r, pid){
@@ -293,33 +399,95 @@ async function loop(){
       else { vals[p.k] = null; fails[p.pid] = (fails[p.pid]||0) + 1; if (fails[p.pid] >= 6 && /NO DATA|\?/.test(r)) skip[p.pid] = true; }
       paint(p, vals[p.k]);
     }
-    checarSonda(vals.rpm||0); atualizarAlerta();
-    rows.push({t:(Date.now()-t0)/1000, m:marcaPend, ...vals}); marcaPend = 0;
+    renderSpec(); atualizarAlerta();
+    rows.push({t:(Date.now()-t0)/1000, m:marcaPend, ...vals, fora:Object.keys(specFail).join('|')}); marcaPend = 0;
     $('info').textContent = `${rows.length} linhas gravadas · ${Object.keys(skip).length} dados não suportados pelo carro`;
-    if (rows.length % 20 === 0) autosave();
+    if (rows.length % 5 === 0) salvarViagem(); if (rows.length % 20 === 1) listarViagens();
   }
 }
-function autosave(){ try { localStorage.setItem('obd_rows', JSON.stringify(rows.slice(-5000))); } catch(e){} }
-function csv(){
-  const cols = ['t','m',...PIDS.map(p=>p.k)];
-  const head = ['tempo_s','marca',...PIDS.map(p=>p.n.replace(/[ ,]/g,'_'))];
+// ===== Viagens salvas (IndexedDB) =====
+let db=null, viagemId=0, viagemIni=0;
+const BL = 200;
+function abrirDB(){
+  return new Promise(res => { try {
+    const rq = indexedDB.open('obd_dash', 1);
+    rq.onupgradeneeded = () => { const d = rq.result; d.createObjectStore('viagens', {keyPath:'id'}); d.createObjectStore('blocos', {keyPath:['v','n']}); };
+    rq.onsuccess = () => { db = rq.result; res(true); }; rq.onerror = () => res(false);
+  } catch(e) { res(false); } });
+}
+function dbPut(st, o){ if (!db) return; try { db.transaction(st, 'readwrite').objectStore(st).put(o); } catch(e){} }
+function dbAll(st, rg){ return new Promise(res => { if (!db) return res([]); try { const rq = db.transaction(st).objectStore(st).getAll(rg); rq.onsuccess = () => res(rq.result); rq.onerror = () => res([]); } catch(e){ res([]); } }); }
+function salvarViagem(){
+  if (!db || !viagemId || !rows.length) return;
+  const n = Math.floor((rows.length-1)/BL);
+  dbPut('blocos', {v:viagemId, n, rows:rows.slice(n*BL)});
+  dbPut('viagens', {id:viagemId, ini:viagemIni, fim:Date.now(), linhas:rows.length});
+}
+async function linhasDaViagem(id){
+  const bl = await dbAll('blocos', IDBKeyRange.bound([id,0],[id,1e9]));
+  return bl.sort((a,b)=>a.n-b.n).flatMap(b=>b.rows);
+}
+function apagarViagem(id){
+  if (!db) return;
+  try { const tx = db.transaction(['viagens','blocos'], 'readwrite'); tx.objectStore('viagens').delete(id); tx.objectStore('blocos').delete(IDBKeyRange.bound([id,0],[id,1e9])); tx.oncomplete = listarViagens; } catch(e){}
+}
+function fmtData(t){ const d = new Date(t); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+async function listarViagens(){
+  const el = $('viagens');
+  if (!db) { el.innerHTML = '<div class="nota">Armazenamento indisponível neste navegador: só dá para baixar o CSV da viagem atual.</div>'; return; }
+  const vs = (await dbAll('viagens')).sort((a,b)=>b.id-a.id);
+  if (!vs.length) { el.innerHTML = '<div class="nota">Nenhuma viagem gravada ainda.</div>'; return; }
+  el.innerHTML = vs.map(v => { const min = Math.max(0, Math.round((v.fim-v.ini)/60000));
+    return `<div class="v"><div class="i"><b>${fmtData(v.ini)}</b><br><span class="nota">${min} min · ${v.linhas} linhas${v.id===viagemId?' · gravando agora':''}</span></div>
+    <button data-a="baixar" data-id="${v.id}">Baixar</button><button data-a="apagar" data-id="${v.id}">Apagar</button></div>`; }).join('');
+}
+$('viagens').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = +b.dataset.id;
+  if (b.dataset.a === 'baixar') {
+    const ls = id===viagemId ? rows : await linhasDaViagem(id);
+    baixar(ls, id);
+  } else if (b.dataset.a === 'apagar') {
+    if (id === viagemId) { setStatus('Essa viagem está gravando agora.'); return; }
+    if (b.dataset.c) apagarViagem(id);
+    else { b.dataset.c = 1; b.textContent = 'Confirmar?'; setTimeout(() => { b.dataset.c = ''; b.textContent = 'Apagar'; }, 3000); }
+  }
+});
+function finalizarViagem(auto){
+  if (!viagemId) return;
+  salvarViagem();
+  if (auto && $('auto').checked && rows.length) baixar(rows, viagemIni);
+  viagemId = 0; listarViagens();
+}
+try { $('auto').checked = localStorage.getItem('obd_auto') !== '0'; } catch(e){}
+$('auto').onchange = () => { try { localStorage.setItem('obd_auto', $('auto').checked ? '1' : '0'); } catch(e){} };
+
+function csv(ls){
+  const cols = ['t','m',...PIDS.map(p=>p.k),'fora'];
+  const head = ['tempo_s','marca',...PIDS.map(p=>p.n.replace(/[ ,()]/g,'_')),'fora_do_projeto'];
   const lines = [head.join(',')];
-  for (const r of rows) lines.push(cols.map(c => r[c]==null ? '' : (typeof r[c]==='number' ? +r[c].toFixed(3) : r[c])).join(','));
+  for (const r of ls) lines.push(cols.map(c => r[c]==null ? '' : (typeof r[c]==='number' ? +r[c].toFixed(3) : JSON.stringify(r[c]))).join(','));
   return lines.join('\n');
 }
-function download(){
-  if (!rows.length) { try { const s = localStorage.getItem('obd_rows'); if (s) rows.push(...JSON.parse(s)); } catch(e){} }
-  if (!rows.length) { setStatus('Nada gravado ainda.'); return; }
+function baixar(ls, ini){
+  if (!ls.length) { setStatus('Nada gravado ainda.'); return; }
   const a = document.createElement('a');
-  const d = new Date(); const nome = `obd_${d.toISOString().slice(0,16).replace(/[-:T]/g,'')}.csv`;
-  a.href = URL.createObjectURL(new Blob([csv()], {type:'text/csv'})); a.download = nome; a.click();
+  const nome = `obd_${new Date(ini).toISOString().slice(0,16).replace(/[-:T]/g,'')}.csv`;
+  a.href = URL.createObjectURL(new Blob([csv(ls)], {type:'text/csv'})); a.download = nome; a.click();
+}
+async function baixarUltima(){
+  if (rows.length) return baixar(rows, viagemIni || Date.now());
+  const vs = (await dbAll('viagens')).sort((a,b)=>b.id-a.id);
+  if (!vs.length) { setStatus('Nada gravado ainda.'); return; }
+  baixar(await linhasDaViagem(vs[0].id), vs[0].id);
 }
 
-buildCockpit();
-$('info').textContent = 'Diagnóstico → Web Bluetooth: ' + (navigator.bluetooth ? 'SIM' : 'NÃO') + ' · HTTPS: ' + (window.isSecureContext ? 'SIM' : 'NÃO') + ' · versão 5 · ' + navigator.userAgent.slice(0,90);
+buildCockpit(); renderSpec(); atualizarRodas(null);
+abrirDB().then(listarViagens);
+$('info').textContent = 'Diagnóstico → Web Bluetooth: ' + (navigator.bluetooth ? 'SIM' : 'NÃO') + ' · HTTPS: ' + (window.isSecureContext ? 'SIM' : 'NÃO') + ' · versão 9 · ' + navigator.userAgent.slice(0,90);
 $('btnConn').onclick = () => (running ? disconnect() : connect());
 $('btnMark').onclick = () => { marcaPend = 1; setStatus('Evento marcado na próxima linha'); };
-$('btnCsv').onclick = download;
+$('btnCsv').onclick = baixarUltima;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
